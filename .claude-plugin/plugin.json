@@ -1,6 +1,6 @@
 {
   "name": "juliet",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Claude Code tooling for Juliet (avegancafe/Juliet), the scripted macOS + Fedora setup: the noelle agent (\"I'm changing my computer config\"), the skills it preloads — juliet-config, juliet-extension, juliet-cross-platform, juliet-bootstrap-step, add-app-config and add-fish-alias — and bamboo, a mod that paints Claude Code in Juliet's Bamboo theme. Shared baseline for anyone running Juliet; personal tooling lives in other plugins.",
   "author": {
     "name": "Kyle Holzinger",
