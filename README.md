@@ -52,7 +52,7 @@ in `/config`. It applies from the next session.
 
 | File | Purpose |
 |------|---------|
-| [`hooks/bamboo.ts`](hooks/bamboo.ts) | The hooks module: sets the look at `session.start`. |
+| [`hooks/bamboo.ts`](hooks/bamboo.ts) | Sets the look at `session.start`. |
 | [`hooks/bamboo-look.ts`](hooks/bamboo-look.ts) | The palette, mapped onto the apps' design system. Change colors here. |
 | `hooks/make-colors.js`, `.d.ts` | Claude Code's own generator, copied as is. Copy it again from the `plugin-authoring` skill when Claude Code updates. |
 | [`themes/bamboo.json`](themes/bamboo.json) | The terminal theme. |
@@ -60,6 +60,24 @@ in `/config`. It applies from the next session.
 
 The tests can't see paint. After a color change, look at the desktop app in both
 modes, with a long code block on screen.
+
+## Mod: transparent-panes
+
+A mod pane that sets no background of its own, such as beadwork's, gets Claude Code's
+panel color, a different shade from the terminal around it. `transparent-panes` opens
+those panes with `backgroundColor: "transparent"`, so the terminal's own background
+shows through. A pane that picks its own color keeps it.
+
+To get the panel color back, turn off **Show the terminal's background behind mod panes**
+in `/config`. It applies to panes opened after that.
+
+| File | Purpose |
+|------|---------|
+| [`hooks/transparent-panes.ts`](hooks/transparent-panes.ts) | Rewrites `ui.open`. |
+| [`tests/transparent-panes.test.ts`](tests/transparent-panes.test.ts) | Run with `claude plugin test .` |
+
+A plugin loads a single hooks module, so [`hooks/register.ts`](hooks/register.ts) is the one
+`hooks/hooks.json` names, and it registers both mods. Add a new mod there.
 
 ## Releasing
 
