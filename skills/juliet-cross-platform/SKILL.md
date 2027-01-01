@@ -1,9 +1,9 @@
 ---
 name: juliet-cross-platform
-description: Use when changing Kyle's Juliet setup (~/.config/Juliet) in a way that touches packages or OS-specific config — adding/removing a package, porting a config from macOS to Fedora or back, or deciding whether something belongs on one OS or both. Maps Brewfile ↔ DNFfile/Flatpakfile and the macOS ↔ Fedora equivalents.
+description: Use when changing Kyle's Juliet setup (~/.config/Juliet) in a way that touches packages or OS-specific config — adding/removing a package, porting a config from macOS to Gentoo or back, or deciding whether something belongs on one OS or both. Maps Brewfile ↔ Portagefile/Flatpakfile and the macOS ↔ Gentoo equivalents.
 ---
 
-# Juliet: macOS ↔ Fedora
+# Juliet: macOS ↔ Gentoo
 
 > **Personal, not shared?** If this is Kyle's own taste rather than something any Juliet user would want, it goes in the juliet-kyle extension (`~/.config/juliet-extensions/juliet-kyle`) instead. See the `juliet-extension` skill for the equivalent file there.
 
@@ -14,25 +14,25 @@ Juliet targets two OSes. Every change answers **"what happens on the other one?"
 | OS | File | Line formats | Applied by |
 |----|------|--------------|------------|
 | macOS | `Brewfile` | `tap "user/repo"`, `brew "name"`, `brew "user/tap/name"`, `cask "app"` | `setup-brew` (macOS only) |
-| Fedora | `DNFfile` | `copr user/repo`, `<package>` (one per line, `#` comments) | `setup-dnf` |
-| Fedora | `Flatpakfile` | `remote <name> <url>`, `<app-id>` | `setup-flatpak` |
+| Gentoo | `Portagefile` | `repo <overlay>`, `<category/name>`, `<category/name> ~amd64`, `keywords <atom> ~amd64` (one per line, `#` comments) | `setup-portage` |
+| Gentoo | `Flatpakfile` | `remote <name> <url>`, `<app-id>` | `setup-flatpak` |
 
-- Homebrew **is installed on Fedora too**, but only for taps and brew's rust. The Brewfile does **not** install packages there. A CLI tool on Fedora goes in the DNFfile.
-- **GUI apps:** `cask` on macOS. On Fedora, prefer a DNF package (or a COPR); fall back to Flathub in the `Flatpakfile`.
+- The Brewfile is macOS-only. A CLI tool on Gentoo goes in the Portagefile. Use `~amd64` only when there is no stable version: keyworded, overlay and USE-changed packages (`etc/portage/package.use/juliet`) build from source instead of coming from the binhost.
+- **GUI apps:** `cask` on macOS. On Gentoo, prefer an ebuild (::gentoo, then an overlay such as ::guru); fall back to Flathub in the `Flatpakfile`.
 - **Not packaged for an OS?** Use a step in `bin/bootstrap.d/30-dev.bash`:
   - `setup-cargo`, `setup-go-tools`, `setup-node-tools`, `setup-python` (uv);
   - or a dedicated curl-install step, e.g. `setup-beads` / `setup-flyctl`.
   - Gate the step to the OS that needs it with `-applicable`.
 - **Names differ between ecosystems.** Check before writing:
-  - Fedora: `dnf search <x>` / `dnf info <x>`.
-  - macOS: `brew info <x>` (from Fedora, check formulae.brew.sh instead).
-  - Typical mismatches: `fd` (brew) vs `fd-find` (dnf); dev headers are `*-devel` on Fedora.
-- **Sources are declarative:** `tap` / `copr` lines are the full list, and bootstrap untaps or `copr remove`s anything undeclared. A new COPR always goes in the DNFfile.
+  - Gentoo: `emerge --search <x>` or packages.gentoo.org; check overlays too.
+  - macOS: `brew info <x>` (from Gentoo, check formulae.brew.sh instead).
+  - Typical mismatches: `gh` (brew) vs `dev-util/github-cli`, `go` vs `dev-lang/go`. Gentoo atoms always carry their category, and headers ship with the package.
+- **Sources are declarative:** `tap` / `repo` lines are the full list, and bootstrap untaps or disables anything undeclared that owns no installed package. A new overlay always goes in the Portagefile.
 - Removing a package: delete it from the file on **both** OSes. `bin/brew-uninstall-removed <commit>` uninstalls what a commit removed from the Brewfile.
 
 ## Gating config to one OS
 
-- **Bootstrap step:** `setup-foo-applicable() { is-fedora; }` (or `is-macos`). The helpers live in `bin/bootstrap.d/00-common.bash`. Also add a defensive `if ! is-fedora; then return; fi` inside the step, as `setup-keyd` does.
+- **Bootstrap step:** `setup-foo-applicable() { is-gentoo; }` (or `is-macos`; `is-linux` for steps that need no package manager). The helpers live in `bin/bootstrap.d/00-common.bash`. Also add a defensive `is-gentoo || return 0` inside the step, as `setup-desktop-services` does.
 - **Fish:** branch on `uname`, sourcing an OS-specific file. Pattern from `symlinked/config/fish/initializers/ssh.fish`:
   ```fish
   switch (uname)
@@ -44,7 +44,7 @@ Juliet targets two OSes. Every change answers **"what happens on the other one?"
 
 ## What exists where
 
-| Concern | macOS | Fedora |
+| Concern | macOS | Gentoo |
 |---------|-------|--------|
 | Key remapping | Karabiner (`symlinked/config/karabiner/`) | keyd (`etc/keyd/` → `/etc/keyd`, `setup-keyd`) |
 | Window management / automation | Hammerspoon (`symlinked/home/.hammerspoon/`) | niri (`symlinked/config/niri/`, rule `.claude/rules/niri.md`); hypr configs also exist |
@@ -52,11 +52,11 @@ Juliet targets two OSes. Every change answers **"what happens on the other one?"
 | Launcher | Spotlight | fuzzel (`symlinked/config/fuzzel/`) |
 | Login screen | — | sddm (`etc/sddm*`, `setup-sddm`) |
 | GTK theming | — | `symlinked/config/gtk-3.0`, `gtk-4.0` |
-| Sudo auth | Touch ID (`setup-touchid-sudo`) | fingerprint (`setup-fingerprint`, hardware-gated) |
-| Packages | Brewfile | DNFfile + Flatpakfile |
+| Sudo auth | Touch ID (`setup-touchid-sudo`) | password |
+| Packages | Brewfile | Portagefile + Flatpakfile |
 | System files | `defaults` / scripted steps | `etc/<app>/` + `install-system-file` |
 
-Shared on both OSes: fish, ghostty, nvim, tmux, git, starship, bat, btop, yazi, helix, Claude/opencode configs. Changes to these need no gating, but check for hard-coded paths (`/opt/homebrew` vs `/home/linuxbrew/.linuxbrew`, `pbcopy` vs `wl-copy`, `open` vs `xdg-open`).
+Shared on both OSes: fish, ghostty, nvim, tmux, git, starship, bat, btop, yazi, helix, Claude/opencode configs. Changes to these need no gating, but check for hard-coded paths (`/opt/homebrew` paths, `pbcopy` vs `wl-copy`, `open` vs `xdg-open`).
 
 ## Porting checklist
 

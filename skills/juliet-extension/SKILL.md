@@ -45,7 +45,7 @@ Say which layer you picked and why. If a Juliet change is really personal (it na
 
 | Change | Juliet equivalent | In juliet-kyle |
 |--------|-------------------|----------------|
-| Package | `Brewfile` / `DNFfile` / `Flatpakfile` | Same filenames (appended to Juliet's). Declare any tap, copr or remote it needs there too |
+| Package | `Brewfile` / `Portagefile` / `Flatpakfile` | Same filenames (appended to Juliet's). Declare any tap, overlay (`repo`) or remote it needs there too |
 | Drop a Juliet package | — | `exclude` (stops installs; never uninstalls) |
 | Dotfile | `symlinked/home/…`, `symlinked/config/…` | `home/<path>` / `config/<path>`. This replaces Juliet's whole file, and it can't land inside a folder Juliet stows as a single link |
 | Fish config | `symlinked/config/fish/…` | `fish/config.fish` |
@@ -54,7 +54,7 @@ Say which layer you picked and why. If a Juliet change is really personal (it na
 | Claude settings (plugins, marketplaces, permissions) | `etc/claude/settings.json` | `claude/settings.json`: a fragment merged on top (objects merge, arrays append). Never `home/.claude/settings.json` |
 | `.env` keys | `.env.template` | `.env.template`, with blank values only |
 
-Extension steps may use only the stable helpers listed in EXTENSIONS.md (`spin`, `substep`, `skip`, `notice`, `warn`, `bootstrap_error`, `is-macos`, `is-fedora`, `gum-confirm`, `$EXTENSION_DIR`). The rest of `bin/juliet-bootstrap` may change. Steps must be idempotent: skip when the work is already done. The other rules still apply (both OSes, no sudo).
+Extension steps may use only the stable helpers listed in EXTENSIONS.md (`spin`, `substep`, `skip`, `notice`, `warn`, `bootstrap_error`, `is-macos`, `is-gentoo`, `is-linux`, `gum-confirm`, `$EXTENSION_DIR`). The rest of `bin/juliet-bootstrap` may change. Steps must be idempotent: skip when the work is already done. The other rules still apply (both OSes, no sudo).
 
 ## Testing an extension step before pushing
 

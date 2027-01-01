@@ -13,14 +13,15 @@ Claude can't run `sudo`, so anything system-level is scripted into bootstrap and
 
 | Module | Category | Holds |
 |--------|----------|-------|
-| `00-common.bash` | — | helpers: `category`, `is-macos`, `is-fedora`, `install-system-file` |
+| `00-common.bash` | — | helpers: `category`, `is-macos`, `is-gentoo`, `is-linux`, `install-system-file` |
 | `05-core.bash` | always runs | git, stow (`symlink-dotfiles`) |
-| `10-packages.bash` | packages | brew / dnf + copr / flatpak |
+| `10-packages.bash` | packages | brew / portage + overlays / flatpak |
 | `20-fonts.bash` | fonts | |
 | `30-dev.bash` | dev | cargo, go, rust, python, node, curl-installed tools |
 | `40-shell.bash` | shell | fish, fzf, tmux plugins |
 | `50-security.bash` | security | ssh, gpg |
-| `60-desktop.bash` | desktop (Fedora) | sddm, keyd, nvidia, fingerprint, coredump |
+| `60-desktop.bash` | desktop (Gentoo) | sddm, keyd, nvidia, services, hyprlock PAM |
+| `65-performance.bash` | performance (Gentoo) | grub timeout, binhost, zram, portage tmpfs, power profile |
 | `70-claude.bash` / `80-opencode.bash` | claude / opencode | |
 | `90-extension.bash` | extension | runs the personal extension repo |
 
@@ -28,7 +29,7 @@ Claude can't run `sudo`, so anything system-level is scripted into bootstrap and
 
 1. **Write the function** `setup-<name>()` in the matching module. Its CLI name drops the prefix (`setup-keyd` → `--enable=keyd`).
 2. **Register it** by adding it to that module's `category <name> <log|rlog> "<header>" "<question>" setup-a setup-b …` line, in run order. Use `rlog` for categories that hit the network. Without this, the step never runs.
-3. **Gate it** when it only fits some machines: `setup-<name>-applicable() { is-fedora; }`. Keep it cheap and read-only (OS, `command -v`, `rpm -q`, a sysfs check). Set `NA_REASON="…"` to explain the skip in `--list`.
+3. **Gate it** when it only fits some machines: `setup-<name>-applicable() { is-gentoo; }`. Keep it cheap and read-only (OS, `command -v`, `portage-installed cat/pkg`, a sysfs check). Set `NA_REASON="…"` to explain the skip in `--list`.
 4. **Make it converge, not create-once.** Re-runs must be safe and should report "unchanged":
    - A tracked file for a root-owned path lives in `etc/<app>/` and is installed with `install-system-file "$JULIET_DIR/etc/<app>/<file>" /etc/<path> [mode]`. It returns 0 = wrote, 1 = already current, 2 = failed (already reported).
    - Check the current state before acting (`systemctl is-enabled/is-active`, `cmp`, `grep`).
